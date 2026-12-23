@@ -22,6 +22,10 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 10v9h13v-9M9 19v-5h6v5"/></svg>
         <span>Overview</span>
       </button>
+      <button class="nav-item" data-view="banks">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h18M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18M12 3l9 4H3l9-4Z"/></svg>
+        <span>Linked banks</span>
+      </button>
       <button class="nav-item" data-view="agents">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4M9 12h6M8 19v2M16 19v2"/></svg>
         <span>AI Agents</span>
@@ -52,7 +56,7 @@
   </aside>
 
   <main class="main">
-    <div class="demo-banner">Demo only: wallet, agents and transactions are simulated in this browser.</div>
+    <div class="demo-banner">Demo only: bank links, balances, wallet and transactions are simulated in this browser.</div>
     <header class="topbar">
       <button class="mobile-menu" id="mobile-menu" aria-label="Open menu">☰</button>
       <div>
@@ -76,7 +80,7 @@
         <article class="balance-card">
           <div class="balance-head">
             <div>
-              <p>Total balance</p>
+              <p>Total balance · includes linked accounts</p>
               <h2 id="total-balance">$545,000.00</h2>
             </div>
             <button class="card-menu" aria-label="Balance options">•••</button>
@@ -123,16 +127,17 @@
 
         <article class="accounts-card">
           <div class="card-heading">
-            <div><p>My accounts</p><h3>Primary accounts</h3></div>
-            <button class="text-button" id="toggle-balance">Show balance</button>
+            <div><p>My accounts</p><h3>All accounts</h3></div>
+            <div class="account-actions"><button class="text-button" id="toggle-balance">Show balance</button><button class="text-button" data-view-link="banks">Manage banks</button></div>
           </div>
           <div class="account-row">
             <div class="account-icon">
               <svg viewBox="0 0 24 24"><path d="M3 10h18M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18M12 3l9 4H3l9-4Z"/></svg>
             </div>
             <div class="account-info"><strong>Daniel's Checking</strong><span>•••• 4821 · Personal</span></div>
-            <strong class="account-amount" data-private="$545,000.00">••••••</strong>
+            <strong class="account-amount" id="primary-amount">••••••</strong>
           </div>
+          <div id="overview-linked-accounts"></div>
         </article>
 
         <article class="agents-card">
@@ -141,6 +146,26 @@
             <button class="text-button" data-view-link="agents">Manage</button>
           </div>
           <div id="overview-agents"></div>
+        </article>
+      </div>
+    </section>
+
+    <section id="banks-view" class="view">
+      <div class="section-grid">
+        <article class="panel">
+          <div class="card-heading"><div><p>Your accounts</p><h3>Linked demo banks</h3></div></div>
+          <p class="section-description">Balances entered here are included in your total. Removing an account only changes this demo.</p>
+          <div id="linked-account-list"></div>
+        </article>
+        <article class="panel">
+          <div class="card-heading"><div><p>Add an account</p><h3>Link a demo bank</h3></div></div>
+          <p class="section-description">Enter fictional details only. No bank connection is made; never enter account numbers or passwords.</p>
+          <form id="bank-form">
+            <label class="field"><span>Bank name</span><input id="bank-name" type="text" maxlength="60" placeholder="e.g. Community Bank" required></label>
+            <label class="field"><span>Account name</span><input id="bank-account-name" type="text" maxlength="60" placeholder="e.g. Savings" required></label>
+            <label class="field"><span>Demo balance (USD)</span><input id="bank-balance" type="number" min="0" max="999999999.99" step="0.01" inputmode="decimal" placeholder="0.00" required></label>
+            <button class="primary-button" type="submit">Add demo account</button>
+          </form>
         </article>
       </div>
     </section>

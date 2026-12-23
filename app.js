@@ -26,6 +26,7 @@ const state = {
     { name: "TravelBot", revoked: false },
     { name: "FinanceBot", revoked: false }
   ],
+  linkedAccounts: JSON.parse(localStorage.getItem("bankai_linked_accounts") || "null") || [],
   activity: JSON.parse(localStorage.getItem("bankai_activity") || "null") || [
     { action: "Statement reviewed", agent: "FinanceBot", status: "Approved", amount: "$0.00", time: "Example activity" },
     { action: "Flight search", agent: "TravelBot", status: "Approved", amount: "$0.00", time: "Example activity" }
@@ -46,6 +47,7 @@ function saveState() {
   localStorage.setItem("bankai_balance", String(state.balance));
   localStorage.setItem("bankai_agents", JSON.stringify(state.agents));
   localStorage.setItem("bankai_activity", JSON.stringify(state.activity));
+  localStorage.setItem("bankai_linked_accounts", JSON.stringify(state.linkedAccounts));
 }
 
 function showToast(message) {
@@ -60,7 +62,7 @@ function switchView(view) {
   $$(".view").forEach (section => section.classList.remove("active"));
   $(`#${view}-view`).classList.add("active");
   $$(".nav-item").forEach((item) => item.classList.toggle("active", item.dataset.view === view));
-  const titles = { overview: "Good morning, Daniel", agents: "AI agent access", wallet: "Digital wallet", activity: "Account activity" };
+  const titles = { overview: "Good morning, Daniel", banks: "Linked banks", agents: "AI agent access", wallet: "Digital wallet", activity: "Account activity" };
   $("#page-title").textContent = titles[view];
   $("#mobile-menu").setAttribute("aria-expanded", "false");
   $(".sidebar").classList.remove("open");
@@ -68,9 +70,62 @@ function switchView(view) {
 }
 
 function renderBalance() {
-  $("#total-balance").textContent = money(state.balance);
-  const accountAmount = $(".account-amount");
+  const totalCents = Math.round(state.balance * 100) + state.linkedAccounts.reduce((sum, account) => sum + account.balanceCents, 0);
+  $("#total-balance").textContent = money(totalCents / 100);
+  const accountAmount = $("#primary-amount");
   accountAmount.textContent = accountAmount.classList.contains("revealed") ? money(state.balance) : "••••••";
+  renderLinkedAccounts();
+}
+
+function renderLinkedAccounts() {
+  const overview = $("#overview-linked-accounts");
+  const list = $("#linked-account-list");
+  overview.replaceChildren();
+  list.replaceChildren();
+  if (state.linkedAccounts.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "section-description";
+    empty.textContent = "No demo bank accounts added yet.";
+    list.append(empty);
+    return;
+  }
+
+  const showBalances = $("#primary-amount").classList.contains("revealed");
+  state.linkedAccounts.forEach((account, index) => {
+    for (const container of [overview, list]) {
+      const row = document.createElement("div");
+      row.className = "account-row linked-account-row";
+      const icon = document.createElement("div");
+      icon.className = "account-icon bank-initial";
+      icon.textContent = account.bankName.charAt(0).toUpperCase();
+      const info = document.createElement("div");
+      info.className = "account-info";
+      const name = document.createElement("strong");
+      name.textContent = account.accountName;
+      const bank = document.createElement("span");
+      bank.textContent = `${account.bankName} · Demo`;
+      info.append(name, bank);
+      const balance = document.createElement("strong");
+      balance.className = "account-amount";
+      balance.textContent = showBalances ? money(account.balanceCents / 100) : "••••••";
+      row.append(icon, info, balance);
+      if (container === list) {
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "revoke-button";
+        remove.textContent = "Remove";
+        remove.setAttribute("aria-label", `Remove ${account.accountName} at ${account.bankName}`);
+        remove.addEventListener("click", () => {
+          state.linkedAccounts.splice(index, 1);
+          saveState();
+          renderBalance();
+          showToast("Demo account removed.");
+        });
+        row.append(remove);
+      }
+      container.append(row);
+    }
+  });
 }
 
 function renderActions() {
@@ -223,9 +278,38 @@ $("#agent-catalog").addEventListener("click", (event) => {
 });
 
 $("#toggle-balance").addEventListener("click", (event) => {
-  const revealed = $(".account-amount").classList.toggle("revealed");
+  const revealed = $("#primary-amount").classList.toggle("revealed");
   renderBalance();
   event.target.textContent = revealed ? "Hide balance" : "Show balance";
+});
+$("#bank-form").addEventListener("input", (event) => {
+  event.target.setCustomValidity("");
+});
+$("#bank-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const bankInput = $("#bank-name");
+  const accountInput = $("#bank-account-name");
+  const balanceInput = $("#bank-balance");
+  for (const input of [bankInput, accountInput]) {
+    if (!input.value.trim()) {
+      input.setCustomValidity("Please enter a name.");
+      input.reportValidity();
+      return;
+    }
+  }
+  const amount = balanceInput.value;
+  if (!/^\d+(?:\.\d{1,2})?$/.test(amount)) {
+    balanceInput.setCustomValidity("Enter a non-negative amount with at most two decimal places.");
+    balanceInput.reportValidity();
+    return;
+  }
+  const [dollars, cents = ""] = amount.split(".");
+  const balanceCents = Number(dollars) * 100 + Number(cents.padEnd(2, "0"));
+  state.linkedAccounts.push({ bankName: bankInput.value.trim(), accountName: accountInput.value.trim(), balanceCents });
+  saveState();
+  event.currentTarget.reset();
+  renderBalance();
+  showToast("Demo bank account added to your total.");
 });
 $("#wallet-button").addEventListener("click", () => switchView("wallet"));
 $("#demo-agent").addEventListener("change", renderActions);
